@@ -1,3 +1,4 @@
+import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { ApplicationConfig } from '@angular/core';
 import { provideClientHydration } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
@@ -10,6 +11,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes),
     provideClientHydration(),
+    { provide: DATE_PIPE_DEFAULT_OPTIONS, useValue: { timezone: 'America/New_York' } },
     {
       provide: 'SocialAuthServiceConfig',
       useValue: {

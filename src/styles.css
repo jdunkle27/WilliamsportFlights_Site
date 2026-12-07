@@ -7,6 +7,99 @@ html { min-width: 320px; background: #f5f7f4; }
 body { min-width: 320px; min-height: 100vh; margin: 0; font-family: 'Space Grotesk', 'Avenir Next', sans-serif; -webkit-font-smoothing: antialiased; }
 button, input { font: inherit; }
 
+app-root .weather-toggle { border-color: var(--line); }
+app-root .weather-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: rgba(15, 28, 22, 0.48);
+  cursor: pointer;
+  animation: weather-fade-in 180ms ease-out;
+}
+app-root .weather-panel {
+  position: fixed;
+  z-index: 21;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: min(460px, 100vw);
+  background: #f8faf7;
+  box-shadow: 12px 0 40px rgba(0, 0, 0, 0.16);
+  animation: weather-slide-in 220ms ease-out;
+}
+app-root .weather-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 28px 26px 22px;
+  border-bottom: 1px solid var(--line);
+}
+app-root .weather-eyebrow,
+app-root .weather-validity {
+  margin: 0;
+  color: var(--muted);
+  font: 10px 'IBM Plex Mono', monospace;
+  letter-spacing: 0.04em;
+}
+app-root .weather-panel-header h2 {
+  margin: 8px 0 4px;
+  font-size: 24px;
+  font-weight: 500;
+}
+app-root .weather-timezone {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+app-root .weather-close {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 24px;
+  cursor: pointer;
+}
+app-root .weather-panel-content { flex: 1; overflow-y: auto; padding: 8px 26px 30px; }
+app-root .weather-report { padding: 20px 0; border-bottom: 1px solid var(--line); }
+app-root .weather-report-heading { display: flex; align-items: center; justify-content: space-between; }
+app-root .weather-report-heading h3 { margin: 0; font-size: 14px; letter-spacing: 0.08em; }
+app-root .weather-refresh {
+  padding: 6px 10px;
+  border: 1px solid var(--green);
+  background: transparent;
+  color: var(--green);
+  font: 10px 'IBM Plex Mono', monospace;
+  cursor: pointer;
+}
+app-root .weather-refresh:disabled { opacity: 0.55; cursor: wait; }
+app-root .weather-validity { margin-top: 12px; line-height: 1.6; }
+app-root .weather-raw {
+  margin: 10px 0 0;
+  padding: 14px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  border: 1px solid #e6ece8;
+  background: #fff;
+  color: var(--ink);
+  font: 11px/1.7 'IBM Plex Mono', monospace;
+}
+app-root .weather-message { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+app-root .weather-message.error-message { color: #a33b31; }
+@keyframes weather-slide-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes weather-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  app-root .weather-panel,
+  app-root .weather-backdrop { animation-duration: 1ms; }
+}
+
 app-flight-dashboard .aircraft-panel { padding-top: 38px; }
 app-flight-dashboard .aircraft-list-heading {
   display: flex;

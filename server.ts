@@ -186,6 +186,31 @@ export function app(): express.Express {
     response.json({ success: true });
   });
 
+  server.get('/api/weather/:product', async (request, response) => {
+    const product = request.params['product'];
+    if (product !== 'metar' && product !== 'taf') {
+      response.status(404).json({ error: 'Weather product not found' });
+      return;
+    }
+
+    try {
+      const weatherResponse = await fetch(
+        `https://aviationweather.gov/api/data/${product}?ids=KIPT&format=json`,
+        {
+          headers: { 'User-Agent': 'WilliamsportFlights/1.0' },
+          signal: AbortSignal.timeout(10000)
+        }
+      );
+      const payload = await weatherResponse.text();
+      response.status(weatherResponse.status)
+        .type(weatherResponse.headers.get('content-type') || 'application/json')
+        .send(payload);
+    } catch (error: unknown) {
+      console.error(`KIPT ${product.toUpperCase()} request failed:`, error);
+      response.status(502).json({ error: `${product.toUpperCase()} data is unavailable` });
+    }
+  });
+
   server.get('/api/history', async (request, response) => {
     try {
       const userId = await requireUserId(request, response);
