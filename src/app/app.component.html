@@ -68,6 +68,15 @@
           <p class="weather-message" role="status">Loading latest observation…</p>
         } @else if (metar) {
           <p class="weather-validity">Observed {{ formatEasternTime(metar.obsTime) }}</p>
+          <div class="weather-readable" aria-label="Plain-language METAR summary">
+            <p class="weather-section-label">Plain-language summary</p>
+            <ul>
+              @for (item of getMetarSummary(); track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          </div>
+          <p class="weather-section-label weather-raw-label">Raw METAR</p>
           <pre class="weather-raw">{{ metar.rawOb }}</pre>
         } @else {
           <p class="weather-message">No current METAR is available for KIPT.</p>
@@ -86,6 +95,25 @@
           <p class="weather-validity">
             Valid {{ formatEasternTime(taf.validTimeFrom) }} – {{ formatEasternTime(taf.validTimeTo) }}
           </p>
+          @if (taf.fcsts.length > 0) {
+            <div class="weather-readable weather-taf-summary" aria-label="Plain-language TAF summary">
+              <p class="weather-section-label">Plain-language forecast</p>
+              @for (forecast of taf.fcsts; track $index) {
+                <div class="taf-period">
+                  <p class="taf-period-time">
+                    {{ forecast.fcstChange || 'Main forecast' }}
+                  </p>
+                  <p class="taf-period-validity">{{ formatTafPeriod(forecast) }}</p>
+                  <ul>
+                    @for (item of getTafSummary(forecast); track item) {
+                      <li>{{ item }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          }
+          <p class="weather-section-label weather-raw-label">Raw TAF</p>
           <pre class="weather-raw">{{ taf.rawTAF }}</pre>
         } @else {
           <p class="weather-message">No current TAF is available for KIPT.</p>
