@@ -6,30 +6,38 @@
     <div class="identity-badge">Signed in with {{ signedInProvider }}</div>
   </div>
 
-  <form class="history-search" (ngSubmit)="search()">
-    <label for="history-query">Search by tail number, hex, or flight ID</label>
+  <form *ngIf="view === 'aircraft'" class="history-search" (ngSubmit)="search()">
+    <label for="history-query">Find aircraft by tail number or hex</label>
     <div class="search-controls">
       <input
         id="history-query"
         name="query"
         type="search"
         [(ngModel)]="searchTerm"
-        placeholder="e.g. N123AB, A1B2C3, or 42"
+        placeholder="e.g. N123AB or A1B2C3"
         maxlength="100">
       <button type="submit" [disabled]="loading">Search</button>
     </div>
   </form>
 
-  <p *ngIf="loading" class="status-message" role="status">Loading historical data...</p>
+  <nav *ngIf="view !== 'aircraft'" class="history-breadcrumbs" aria-label="History navigation">
+    <button type="button" (click)="backToAircraft()" [disabled]="loading">Aircraft</button>
+    <span *ngIf="view === 'observations'">/</span>
+    <button *ngIf="view === 'observations'" type="button" (click)="backToFlights()" [disabled]="loading">Flights</button>
+  </nav>
+
+  <p *ngIf="loading" class="status-message" role="status">
+    {{ view === 'aircraft' ? 'Loading aircraft...' : view === 'flights' ? 'Loading flights...' : 'Loading observations...' }}
+  </p>
   <p *ngIf="errorMessage" class="error-message" role="alert">{{ errorMessage }}</p>
-  <p *ngIf="!loading && !errorMessage && observations.length === 0" class="status-message">
-    No matching observations found.
+  <p *ngIf="!loading && !errorMessage && view === 'aircraft' && aircraft.length === 0" class="status-message">
+    No aircraft found.
   </p>
 
-  <section *ngIf="observations.length > 0" class="history-section">
+  <section *ngIf="view === 'aircraft' && aircraft.length > 0" class="history-section">
     <div class="section-heading">
       <h2>Aircraft</h2>
-      <span>{{ aircraft.length }}</span>
+      <span>{{ aircraft.length }} / 100 max</span>
     </div>
     <div class="table-scroll">
       <table>
@@ -42,7 +50,11 @@
         </thead>
         <tbody>
           <tr *ngFor="let item of aircraft">
-            <td>{{ item.tailNum || 'Unknown' }}</td>
+            <td>
+              <button class="select-button" type="button" (click)="selectAircraft(item)" [disabled]="loading">
+                {{ item.tailNum || 'Unknown' }}
+              </button>
+            </td>
             <td>{{ item.icaoHex | uppercase }}</td>
             <td>{{ item.observationCount }}</td>
           </tr>
@@ -51,9 +63,9 @@
     </div>
   </section>
 
-  <section *ngIf="observations.length > 0" class="history-section">
+  <section *ngIf="view === 'flights' && selectedAircraft" class="history-section">
     <div class="section-heading">
-      <h2>Flights</h2>
+      <h2>Flights for {{ selectedAircraft.tailNum || (selectedAircraft.icaoHex | uppercase) }}</h2>
       <span>{{ flights.length }}</span>
     </div>
     <div class="table-scroll">
@@ -61,31 +73,33 @@
         <thead>
           <tr>
             <th scope="col">Flight ID</th>
-            <th scope="col">Tail</th>
-            <th scope="col">ICAO</th>
             <th scope="col">Observations</th>
+            <th scope="col">Last observed</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let flight of flights">
-            <td>{{ flight.flightId }}</td>
-            <td>{{ flight.tailNum || 'Unknown' }}</td>
-            <td>{{ flight.icaoHex | uppercase }}</td>
+            <td>
+              <button class="select-button" type="button" (click)="selectFlight(flight)" [disabled]="loading">
+                {{ flight.flightId ?? 'N/A' }}
+              </button>
+            </td>
             <td>{{ flight.observationCount }}</td>
-          </tr>
-          <tr *ngIf="flights.length === 0">
-            <td colspan="4">No flight IDs recorded for these observations.</td>
+            <td>{{ flight.lastObserved ? (flight.lastObserved | date:'medium') : '-' }}</td>
           </tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <section *ngIf="observations.length > 0" class="history-section">
+  <section *ngIf="view === 'observations' && selectedAircraft && selectedFlight" class="history-section">
     <div class="section-heading">
-      <h2>Observations</h2>
+      <h2>Observations for flight {{ selectedFlight.flightId ?? 'N/A' }}</h2>
       <span>{{ observations.length }}</span>
     </div>
+    <p *ngIf="!loading && !errorMessage && observations.length === 0" class="status-message">
+      No observations found for this flight.
+    </p>
     <div class="table-scroll">
       <table>
         <thead>

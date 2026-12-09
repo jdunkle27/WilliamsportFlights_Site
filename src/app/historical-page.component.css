@@ -14,14 +14,6 @@
   margin-bottom: 28px;
 }
 
-.eyebrow {
-  margin: 0 0 8px;
-  color: var(--green);
-  font: 10px 'IBM Plex Mono', monospace;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
 h1 {
   margin: 0;
   font: 500 42px/1.08 'Space Grotesk', 'Avenir Next', sans-serif;
@@ -40,6 +32,26 @@ h1 {
 .history-search {
   margin: 0 0 24px;
   max-width: 720px;
+}
+
+.history-breadcrumbs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  color: var(--muted);
+  font: 11px 'IBM Plex Mono', monospace;
+}
+
+.history-breadcrumbs button,
+.select-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .history-search label {
@@ -107,11 +119,6 @@ h1 {
   font: 500 20px/1.2 'Space Grotesk', 'Avenir Next', sans-serif;
 }
 
-.section-heading span {
-  color: var(--muted);
-  font: 11px 'IBM Plex Mono', monospace;
-}
-
 .table-scroll {
   overflow-x: auto;
   border-top: 1px solid var(--line);
@@ -135,10 +142,6 @@ th {
   color: var(--muted);
   font: 10px 'IBM Plex Mono', monospace;
   text-transform: uppercase;
-}
-
-tbody tr:hover {
-  background: rgba(37, 105, 78, 0.04);
 }
 
 @media (max-width: 700px) {

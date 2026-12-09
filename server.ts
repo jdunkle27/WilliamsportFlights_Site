@@ -211,7 +211,7 @@ export function app(): express.Express {
     }
   });
 
-  server.get('/api/history', async (request, response) => {
+  server.get('/api/history/aircraft', async (request, response) => {
     try {
       const userId = await requireUserId(request, response);
       if (!userId) {
@@ -220,9 +220,80 @@ export function app(): express.Express {
 
       const rawSearch = request.query['q'];
       const search = typeof rawSearch === 'string' ? rawSearch.trim().slice(0, 100) : '';
-      const rawLimit = Number(request.query['limit']);
-      const limit = Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : 50;
       const pattern = `%${search}%`;
+      const [aircraft] = await getDatabase().execute<RowDataPacket[]>(
+        `SELECT
+           a.aircraft_id AS aircraftId,
+           a.icao_hex AS icaoHex,
+           a.tail_num AS tailNum,
+           COUNT(o.observation_id) AS observationCount
+         FROM aircraft a
+         LEFT JOIN observations o ON o.aircraft_id = a.aircraft_id
+         WHERE (? = '' OR a.icao_hex LIKE ? OR COALESCE(a.tail_num, '') LIKE ?)
+         GROUP BY a.aircraft_id, a.icao_hex, a.tail_num
+         ORDER BY MAX(o.observation_time) DESC, a.icao_hex ASC
+         LIMIT 100`,
+        [search, pattern, pattern]
+      );
+
+      response.json({ aircraft });
+    } catch (error: unknown) {
+      console.error('Historical aircraft query failed:', error);
+      response.status(503).json({ error: 'Historical data is unavailable' });
+    }
+  });
+
+  server.get('/api/history/aircraft/:aircraftId/flights', async (request, response) => {
+    try {
+      const userId = await requireUserId(request, response);
+      if (!userId) {
+        return;
+      }
+
+      const aircraftId = Number(request.params['aircraftId']);
+      if (!Number.isSafeInteger(aircraftId) || aircraftId < 1) {
+        response.status(400).json({ error: 'A valid aircraft ID is required' });
+        return;
+      }
+
+      const [flights] = await getDatabase().execute<RowDataPacket[]>(
+        `SELECT
+           flight_id AS flightId,
+           COUNT(*) AS observationCount,
+           DATE_FORMAT(MAX(observation_time), '%Y-%m-%dT%H:%i:%s.%fZ') AS lastObserved
+         FROM observations
+         WHERE aircraft_id = ?
+         GROUP BY flight_id
+         ORDER BY MAX(observation_time) DESC`,
+        [aircraftId]
+      );
+
+      response.json({ flights: flights.length > 0 ? flights : [{ flightId: null, observationCount: 0, lastObserved: null }] });
+    } catch (error: unknown) {
+      console.error('Historical flights query failed:', error);
+      response.status(503).json({ error: 'Historical data is unavailable' });
+    }
+  });
+
+  server.get('/api/history/aircraft/:aircraftId/flights/:flightId/observations', async (request, response) => {
+    try {
+      const userId = await requireUserId(request, response);
+      if (!userId) {
+        return;
+      }
+
+      const aircraftId = Number(request.params['aircraftId']);
+      const flightIdParam = request.params['flightId'];
+      const isUnassignedFlight = flightIdParam === 'unassigned';
+      const flightId = Number(flightIdParam);
+      if (!Number.isSafeInteger(aircraftId) || aircraftId < 1 ||
+          (!isUnassignedFlight && (!Number.isSafeInteger(flightId) || flightId < 1))) {
+        response.status(400).json({ error: 'Valid aircraft and flight IDs are required' });
+        return;
+      }
+
+      const flightCondition = isUnassignedFlight ? 'o.flight_id IS NULL' : 'o.flight_id = ?';
+      const parameters = isUnassignedFlight ? [aircraftId] : [aircraftId, flightId];
       const [observations] = await getDatabase().execute<RowDataPacket[]>(
         `SELECT
            o.observation_id AS observationId,
@@ -236,15 +307,14 @@ export function app(): express.Express {
            o.velocity AS velocity
          FROM observations o
          INNER JOIN aircraft a ON a.aircraft_id = o.aircraft_id
-         WHERE (? = '' OR a.icao_hex LIKE ? OR COALESCE(a.tail_num, '') LIKE ? OR CAST(o.flight_id AS CHAR) LIKE ?)
-         ORDER BY o.observation_time DESC
-         LIMIT ?`,
-        [search, pattern, pattern, pattern, limit]
+         WHERE o.aircraft_id = ? AND ${flightCondition}
+         ORDER BY o.observation_time DESC`,
+        parameters
       );
 
       response.json({ observations });
     } catch (error: unknown) {
-      console.error('Historical data query failed:', error);
+      console.error('Historical observations query failed:', error);
       response.status(503).json({ error: 'Historical data is unavailable' });
     }
   });
