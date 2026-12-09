@@ -228,7 +228,7 @@ export function app(): express.Express {
            o.observation_id AS observationId,
            a.icao_hex AS icaoHex,
            a.tail_num AS tailNum,
-           f.flight_id AS flightId,
+           o.flight_id AS flightId,
            DATE_FORMAT(o.observation_time, '%Y-%m-%dT%H:%i:%s.%fZ') AS observationTime,
            o.latitude AS latitude,
            o.longitude AS longitude,
@@ -236,8 +236,7 @@ export function app(): express.Express {
            o.velocity AS velocity
          FROM observations o
          INNER JOIN aircraft a ON a.aircraft_id = o.aircraft_id
-         LEFT JOIN flights f ON f.flight_id = o.flight_id
-         WHERE (? = '' OR a.icao_hex LIKE ? OR COALESCE(a.tail_num, '') LIKE ? OR CAST(f.flight_id AS CHAR) LIKE ?)
+         WHERE (? = '' OR a.icao_hex LIKE ? OR COALESCE(a.tail_num, '') LIKE ? OR CAST(o.flight_id AS CHAR) LIKE ?)
          ORDER BY o.observation_time DESC
          LIMIT ?`,
         [search, pattern, pattern, pattern, limit]

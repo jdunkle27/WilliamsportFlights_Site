@@ -17,6 +17,19 @@ interface HistoryObservation {
   velocity: number | null;
 }
 
+interface AircraftSummary {
+  icaoHex: string;
+  tailNum: string | null;
+  observationCount: number;
+}
+
+interface FlightSummary {
+  flightId: number;
+  icaoHex: string;
+  tailNum: string | null;
+  observationCount: number;
+}
+
 @Component({
   selector: 'app-historical-page',
   standalone: true,
@@ -32,6 +45,44 @@ export class HistoricalPageComponent implements OnInit {
   searchTerm = '';
   loading = false;
   errorMessage = '';
+
+  get aircraft(): AircraftSummary[] {
+    const aircraftByHex = new Map<string, AircraftSummary>();
+    for (const observation of this.observations) {
+      const current = aircraftByHex.get(observation.icaoHex);
+      if (current) {
+        current.observationCount++;
+      } else {
+        aircraftByHex.set(observation.icaoHex, {
+          icaoHex: observation.icaoHex,
+          tailNum: observation.tailNum,
+          observationCount: 1
+        });
+      }
+    }
+    return Array.from(aircraftByHex.values());
+  }
+
+  get flights(): FlightSummary[] {
+    const flightsById = new Map<number, FlightSummary>();
+    for (const observation of this.observations) {
+      if (observation.flightId === null) {
+        continue;
+      }
+      const current = flightsById.get(observation.flightId);
+      if (current) {
+        current.observationCount++;
+      } else {
+        flightsById.set(observation.flightId, {
+          flightId: observation.flightId,
+          icaoHex: observation.icaoHex,
+          tailNum: observation.tailNum,
+          observationCount: 1
+        });
+      }
+    }
+    return Array.from(flightsById.values());
+  }
 
   get signedInProvider(): string {
     return this.authService.getProviderName();

@@ -7,49 +7,110 @@
   </div>
 
   <form class="history-search" (ngSubmit)="search()">
-    <label for="history-query">Search by tail number or hex</label>
+    <label for="history-query">Search by tail number, hex, or flight ID</label>
     <div class="search-controls">
       <input
         id="history-query"
         name="query"
         type="search"
         [(ngModel)]="searchTerm"
-        placeholder="e.g. N123AB or A1B2C3"
+        placeholder="e.g. N123AB, A1B2C3, or 42"
         maxlength="100">
       <button type="submit" [disabled]="loading">Search</button>
     </div>
   </form>
 
-  <p *ngIf="loading" class="status-message" role="status">Loading observations...</p>
+  <p *ngIf="loading" class="status-message" role="status">Loading historical data...</p>
   <p *ngIf="errorMessage" class="error-message" role="alert">{{ errorMessage }}</p>
   <p *ngIf="!loading && !errorMessage && observations.length === 0" class="status-message">
     No matching observations found.
   </p>
 
-  <div *ngIf="observations.length > 0" class="table-scroll">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Observed</th>
-          <th scope="col">Tail</th>
-          <th scope="col">ICAO</th>
-          <th scope="col">Flight</th>
-          <th scope="col">Position</th>
-          <th scope="col">Altitude</th>
-          <th scope="col">Speed (kt)</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let observation of observations">
-          <td>{{ observation.observationTime | date:'medium' }}</td>
-          <td>{{ observation.tailNum || 'Unknown' }}</td>
-          <td>{{ observation.icaoHex | uppercase }}</td>
-          <td>{{ observation.flightId ?? '-' }}</td>
-          <td>{{ observation.latitude | number:'1.4-4' }}, {{ observation.longitude | number:'1.4-4' }}</td>
-          <td>{{ observation.altitude === null ? '-' : (observation.altitude + ' ft') }}</td>
-          <td>{{ observation.velocity === null ? '-' : (observation.velocity | number:'1.0-1') }}</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+  <section *ngIf="observations.length > 0" class="history-section">
+    <div class="section-heading">
+      <h2>Aircraft</h2>
+      <span>{{ aircraft.length }}</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Tail</th>
+            <th scope="col">ICAO</th>
+            <th scope="col">Observations</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of aircraft">
+            <td>{{ item.tailNum || 'Unknown' }}</td>
+            <td>{{ item.icaoHex | uppercase }}</td>
+            <td>{{ item.observationCount }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section *ngIf="observations.length > 0" class="history-section">
+    <div class="section-heading">
+      <h2>Flights</h2>
+      <span>{{ flights.length }}</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Flight ID</th>
+            <th scope="col">Tail</th>
+            <th scope="col">ICAO</th>
+            <th scope="col">Observations</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let flight of flights">
+            <td>{{ flight.flightId }}</td>
+            <td>{{ flight.tailNum || 'Unknown' }}</td>
+            <td>{{ flight.icaoHex | uppercase }}</td>
+            <td>{{ flight.observationCount }}</td>
+          </tr>
+          <tr *ngIf="flights.length === 0">
+            <td colspan="4">No flight IDs recorded for these observations.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section *ngIf="observations.length > 0" class="history-section">
+    <div class="section-heading">
+      <h2>Observations</h2>
+      <span>{{ observations.length }}</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Observed</th>
+            <th scope="col">Tail</th>
+            <th scope="col">ICAO</th>
+            <th scope="col">Flight ID</th>
+            <th scope="col">Position</th>
+            <th scope="col">Altitude</th>
+            <th scope="col">Speed (kt)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let observation of observations">
+            <td>{{ observation.observationTime | date:'medium' }}</td>
+            <td>{{ observation.tailNum || 'Unknown' }}</td>
+            <td>{{ observation.icaoHex | uppercase }}</td>
+            <td>{{ observation.flightId ?? '-' }}</td>
+            <td>{{ observation.latitude | number:'1.4-4' }}, {{ observation.longitude | number:'1.4-4' }}</td>
+            <td>{{ observation.altitude === null ? '-' : (observation.altitude + ' ft') }}</td>
+            <td>{{ observation.velocity === null ? '-' : (observation.velocity | number:'1.0-1') }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 </section>
